@@ -26,6 +26,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: "pip"
 
       - name: Install dependencies
         shell: pwsh
@@ -41,7 +42,7 @@ jobs:
             --add-data "frontend;frontend" `
             --hidden-import app `
             --hidden-import camera_credentials_win `
-            --collect-submodules uvicorn `
+            --collect-all uvicorn `
             --collect-submodules websockets `
             --collect-submodules pystray `
             periconet.py
@@ -64,6 +65,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.13"
+          cache: "pip"
 
       - name: Install dependencies
         run: |
@@ -79,10 +81,19 @@ jobs:
             --hidden-import app \
             --hidden-import camera_credentials_mac \
             --hidden-import AppKit \
-            --collect-submodules uvicorn \
+            --collect-all uvicorn \
             --collect-submodules websockets \
             --collect-submodules pystray \
             periconet.py
+
+      - name: Verify and clean Periconet.app bundle
+        run: |
+          test -f dist/Periconet.app/Contents/MacOS/Periconet
+          chmod +x dist/Periconet.app/Contents/MacOS/Periconet
+          xattr -cr dist/Periconet.app
+          codesign --force --deep --sign - dist/Periconet.app
+          file dist/Periconet.app/Contents/MacOS/Periconet
+          lipo -archs dist/Periconet.app/Contents/MacOS/Periconet
 
       - name: Package Periconet-macOS.zip
         run: |
@@ -110,7 +121,7 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: ${{ inputs.tag || github.ref_name }}
+          tag_name: ${{ inputs.tag != '' && inputs.tag || github.ref_name }}
           generate_release_notes: true
           files: |
             release-assets/Periconet.exe
